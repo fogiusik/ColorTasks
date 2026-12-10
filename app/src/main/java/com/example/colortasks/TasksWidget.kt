@@ -7,9 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.widget.RemoteViews
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.Executors
 
 class TasksWidget : AppWidgetProvider() {
@@ -18,40 +18,61 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
-        // ТВОЙ URL FIREBASE
         private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebaseio.com/schedule.json"
-        private val client = OkHttpClient()
         private val executor = Executors.newSingleThreadExecutor()
 
         fun fetchAndUpdate(context: Context, manager: AppWidgetManager, widgetId: Int) {
             executor.execute {
+                var errorText = ""
                 try {
-                    val req = Request.Builder().url(FIREBASE_URL).build()
-                    val resp = client.newCall(req).execute().body?.string() ?: "{}"
-                    val json = JSONObject(resp)
-                    val tasksArr = json.optJSONArray("tasks")
-                    val tasks = if (tasksArr != null) (0 until tasksArr.length()).map { tasksArr.getString(it) } else emptyList()
-                    val colorHex = json.optString("color", "#FF5722")
-                    val color = try { Color.parseColor(colorHex) } catch (e: Exception) { Color.parseColor("#FF5722") }
+                    val url = URL(FIREBASE_URL)
+                    val conn = url.openConnection() as HttpURLConnection
+                    conn.requestMethod = "GET"
+                    conn.connectTimeout = 5000
+                    conn.readTimeout = 5000
+                    
+                    if (conn.responseCode == 200) {
+                        val response = conn.inputStream.bufferedReader().use { it.readText() }
+                        val json = JSONObject(response)
+                        val tasksArr = json.optJSONArray("tasks")
+                        val tasks = if (tasksArr != null) (0 until tasksArr.length()).map { tasksArr.getString(it) } else emptyList()
+                        val colorHex = json.optString("color", "#FF5722")
+                        val color = try { Color.parseColor(colorHex) } catch (e: Exception) { Color.parseColor("#FF5722") }
 
-                    val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                    views.setInt(R.id.widget_root, "setBackgroundColor", color)
-                    val text = if (tasks.isEmpty()) "Пусто. Пиши боту: /add Дело" else tasks.joinToString("\n", prefix = "• ")
-                    views.setTextViewText(R.id.widget_body, text)
-                    
-                    val intent = Intent(context, TasksWidget::class.java).apply {
-                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                        val views = RemoteViews(context.packageName, R.layout.widget_layout)
+                        views.setInt(R.id.widget_root, "setBackgroundColor", color)
+                        val text = if (tasks.isEmpty()) "Пусто. Пиши боту: /add Дело" else tasks.joinToString("\n", prefix = "• ")
+                        views.setTextViewText(R.id.widget_body, text)
+                        
+                        val intent = Intent(context, TasksWidget::class.java).apply {
+                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                        }
+                        val pi = PendingIntent.getBroadcast(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                        views.setOnClickPendingIntent(R.id.widget_root, pi)
+                        
+                        manager.updateAppWidget(widgetId, views)
+                        return@execute
+                    } else {
+                        errorText = "HTTP ${conn.responseCode}"
                     }
-                    val pi = PendingIntent.getBroadcast(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    views.setOnClickPendingIntent(R.id.widget_root, pi)
-                    
-                    manager.updateAppWidget(widgetId, views)
                 } catch (e: Exception) {
-                    val views = RemoteViews(context.packageName, R.layout.widget_layout)
-                    views.setTextViewText(R.id.widget_body, "Ошибка сети. Тапни для повтора.")
-                    manager.updateAppWidget(widgetId, views)
+                    errorText = e.localizedMessage ?: "Unknown Error"
                 }
+
+                // Если произошла ошибка, показываем её на виджете
+                val views = RemoteViews(context.packageName, R.layout.widget_layout)
+                views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#B71C1C")) // Красный фон при ошибке
+                views.setTextViewText(R.id.widget_body, "Ошибка: $errorText\nТапни для повтора.")
+                
+                val intent = Intent(context, TasksWidget::class.java).apply {
+                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                }
+                val pi = PendingIntent.getBroadcast(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                views.setOnClickPendingIntent(R.id.widget_root, pi)
+                
+                manager.updateAppWidget(widgetId, views)
             }
         }
     }
