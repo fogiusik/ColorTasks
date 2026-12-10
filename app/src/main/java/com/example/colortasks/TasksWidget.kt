@@ -18,23 +18,26 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
-        // ТУТ ТВОЙ IP И ДОМЕН
-        private const val FIREBASE_IP = "34.120.160.131" 
-        private val HOST_DOMAIN = "colortasks-17d40-default-rtdb.firebaseio.com"
+        // Ссылка на твою базу Firebase
+        private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebaseio.com/schedule.json"
+        
+        // Прокси-сервер, который обходит блокировки
+        private const val PROXY_URL = "https://api.allorigins.win/raw?url="
+        
         private val executor = Executors.newSingleThreadExecutor()
 
         fun fetchAndUpdate(context: Context, manager: AppWidgetManager, widgetId: Int) {
             executor.execute {
                 var errorText = ""
                 try {
-                    // Стучимся напрямую на IP
-                    val url = URL("https://$FIREBASE_IP/schedule.json")
+                    // Формируем ссылку через прокси
+                    val encodedUrl = java.net.URLEncoder.encode(FIREBASE_URL, "UTF-8")
+                    val url = URL(PROXY_URL + encodedUrl)
+                    
                     val conn = url.openConnection() as HttpURLConnection
                     conn.requestMethod = "GET"
-                    conn.connectTimeout = 8000
-                    conn.readTimeout = 8000
-                    // Передаем домен в заголовке, чтобы сервер Firebase понял, к кому мы пришли
-                    conn.setRequestProperty("Host", HOST_DOMAIN) 
+                    conn.connectTimeout = 10000
+                    conn.readTimeout = 10000
                     
                     if (conn.responseCode == 200) {
                         val response = conn.inputStream.bufferedReader().use { it.readText() }
@@ -58,13 +61,12 @@ class TasksWidget : AppWidgetProvider() {
                         manager.updateAppWidget(widgetId, views)
                         return@execute
                     } else {
-                        errorText = "HTTP ${conn.responseCode}"
+                        errorText = "Proxy HTTP ${conn.responseCode}"
                     }
                 } catch (e: Exception) {
                     errorText = e.localizedMessage ?: "Unknown Error"
                 }
 
-                // Если ошибка — показываем её
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
                 views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#B71C1C"))
                 views.setTextViewText(R.id.widget_body, "Ошибка: $errorText\nТапни для повтора.")
