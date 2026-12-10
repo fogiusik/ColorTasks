@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.URL
 import java.util.concurrent.Executors
 
@@ -19,7 +18,6 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
-        // Оставляем твою правильную ссылку
         private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebaseio.com/schedule.json"
         private val executor = Executors.newSingleThreadExecutor()
 
@@ -27,8 +25,6 @@ class TasksWidget : AppWidgetProvider() {
             executor.execute {
                 var errorText = ""
                 try {
-                    // Принудительно используем DNS Google (8.8.8.8), чтобы телефон не тупил
-                    System.setProperty("networkaddress.cache.ttl", "0")
                     val url = URL(FIREBASE_URL)
                     val conn = url.openConnection() as HttpURLConnection
                     conn.requestMethod = "GET"
@@ -48,11 +44,11 @@ class TasksWidget : AppWidgetProvider() {
                         val text = if (tasks.isEmpty()) "Пусто. Пиши боту: /add Дело" else tasks.joinToString("\n", prefix = "• ")
                         views.setTextViewText(R.id.widget_body, text)
                         
-                        val intent = Intent(context, TasksWidget::class.java).apply {
-                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                        // ТЕПЕРЬ КЛИК ОТКРЫВАЕТ ACTIVITY (у которой есть права сети)
+                        val intent = Intent(context, WidgetConfigActivity::class.java).apply {
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                         }
-                        val pi = PendingIntent.getBroadcast(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                        val pi = PendingIntent.getActivity(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                         views.setOnClickPendingIntent(R.id.widget_root, pi)
                         
                         manager.updateAppWidget(widgetId, views)
@@ -64,16 +60,14 @@ class TasksWidget : AppWidgetProvider() {
                     errorText = e.localizedMessage ?: "Unknown Error"
                 }
 
-                // Показываем ошибку, если что-то пошло не так
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
                 views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#B71C1C"))
                 views.setTextViewText(R.id.widget_body, "Ошибка: $errorText\nТапни для повтора.")
                 
-                val intent = Intent(context, TasksWidget::class.java).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                val intent = Intent(context, WidgetConfigActivity::class.java).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                 }
-                val pi = PendingIntent.getBroadcast(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                val pi = PendingIntent.getActivity(context, widgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 views.setOnClickPendingIntent(R.id.widget_root, pi)
                 
                 manager.updateAppWidget(widgetId, views)
