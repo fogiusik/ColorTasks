@@ -44,7 +44,6 @@ class TasksWidget : AppWidgetProvider() {
                         val text = if (tasks.isEmpty()) "Пусто. Пиши боту: /add Дело" else tasks.joinToString("\n", prefix = "• ")
                         views.setTextViewText(R.id.widget_body, text)
                         
-                        // ТЕПЕРЬ КЛИК ОТКРЫВАЕТ ACTIVITY (у которой есть права сети)
                         val intent = Intent(context, WidgetConfigActivity::class.java).apply {
                             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                         }
