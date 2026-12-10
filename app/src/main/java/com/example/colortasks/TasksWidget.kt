@@ -18,11 +18,10 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
-        // Твоя ссылка Firebase
         private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebaseio.com/schedule.json"
         
-        // Надежный прокси, который не блокируется в РФ
-        private const val PROXY_URL = "https://api.codetabs.com/v1/proxy?quest="
+        // Новый прокси
+        private const val PROXY_URL = "https://corsproxy.io/?"
         
         private val executor = Executors.newSingleThreadExecutor()
 
