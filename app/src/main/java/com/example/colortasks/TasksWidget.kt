@@ -18,7 +18,7 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebaseio.com/schedule.json"
+        private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebasedatabase.app/schedule.json"
         private val executor = Executors.newSingleThreadExecutor()
 
         fun fetchAndUpdate(context: Context, manager: AppWidgetManager, widgetId: Int) {
