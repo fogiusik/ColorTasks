@@ -9,15 +9,15 @@ class WidgetConfigActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Получаем ID виджета
+        // Получаем ID виджета, который нас вызвал
         val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         
-        // Возвращаем результат, что виджет успешно добавлен
-        val resultValue = Intent()
-        resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-        setResult(RESULT_OK, resultValue)
+        // Запускаем обновление через наш TasksWidget (у которого есть права сети)
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            TasksWidget.fetchAndUpdate(this, AppWidgetManager.getInstance(this), widgetId)
+        }
         
-        // Сразу закрываем экран настроек, чтобы виджет появился
+        // Сразу закрываемся, чтобы пользователь не видел белого экрана
         finish()
     }
 }
