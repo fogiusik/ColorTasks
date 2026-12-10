@@ -18,18 +18,23 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebasedatabase.app/schedule.json"
+        // ТУТ ТВОЙ IP И ДОМЕН
+        private const val FIREBASE_IP = "34.120.160.131" 
+        private val HOST_DOMAIN = "colortasks-17d40-default-rtdb.firebaseio.com"
         private val executor = Executors.newSingleThreadExecutor()
 
         fun fetchAndUpdate(context: Context, manager: AppWidgetManager, widgetId: Int) {
             executor.execute {
                 var errorText = ""
                 try {
-                    val url = URL(FIREBASE_URL)
+                    // Стучимся напрямую на IP
+                    val url = URL("https://$FIREBASE_IP/schedule.json")
                     val conn = url.openConnection() as HttpURLConnection
                     conn.requestMethod = "GET"
                     conn.connectTimeout = 8000
                     conn.readTimeout = 8000
+                    // Передаем домен в заголовке, чтобы сервер Firebase понял, к кому мы пришли
+                    conn.setRequestProperty("Host", HOST_DOMAIN) 
                     
                     if (conn.responseCode == 200) {
                         val response = conn.inputStream.bufferedReader().use { it.readText() }
@@ -59,6 +64,7 @@ class TasksWidget : AppWidgetProvider() {
                     errorText = e.localizedMessage ?: "Unknown Error"
                 }
 
+                // Если ошибка — показываем её
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
                 views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#B71C1C"))
                 views.setTextViewText(R.id.widget_body, "Ошибка: $errorText\nТапни для повтора.")
