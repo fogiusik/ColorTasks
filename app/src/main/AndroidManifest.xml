@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="110dp"
-    android:minHeight="40dp"
-    android:targetCellWidth="2"
-    android:targetCellHeight="1"
-    android:updatePeriodMillis="0"
-    android:initialLayout="@layout/widget_layout"
-    android:configure="com.example.colortasks.WidgetConfigActivity"
-    android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    
+    <application
+        android:allowBackup="true"
+        android:label="ColorTasks"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+        
+        <receiver 
+            android:name=".TasksWidget" 
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data 
+                android:name="android.appwidget.provider" 
+                android:resource="@xml/widget_info"/>
+        </receiver>
+        
+        <activity 
+            android:name=".WidgetConfigActivity" 
+            android:exported="true" 
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>
