@@ -18,10 +18,11 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
+        // Ссылка на твою базу Firebase
         private const val FIREBASE_URL = "https://colortasks-17d40-default-rtdb.firebaseio.com/schedule.json"
         
-        // Новый прокси
-        private const val PROXY_URL = "https://corsproxy.io/?"
+        // Твой личный прокси в Cloudflare (я убрал лишние кавычки)
+        private const val MY_PROXY = "https://ancient-bonus-84ef.vovalovepenis.workers.dev"
         
         private val executor = Executors.newSingleThreadExecutor()
 
@@ -29,8 +30,10 @@ class TasksWidget : AppWidgetProvider() {
             executor.execute {
                 var errorText = ""
                 try {
+                    // Кодируем ссылку, чтобы прокси её понял
                     val encodedUrl = java.net.URLEncoder.encode(FIREBASE_URL, "UTF-8")
-                    val url = URL(PROXY_URL + encodedUrl)
+                    // Стучимся на твой прокси
+                    val url = URL("$MY_PROXY/?url=$encodedUrl")
                     
                     val conn = url.openConnection() as HttpURLConnection
                     conn.requestMethod = "GET"
@@ -47,6 +50,8 @@ class TasksWidget : AppWidgetProvider() {
 
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
                         views.setInt(R.id.widget_root, "setBackgroundColor", color)
+                        
+                        // Формируем текст для виджета
                         val text = if (tasks.isEmpty()) "Пусто. Пиши боту: /add Дело" else tasks.joinToString("\n", prefix = "• ")
                         views.setTextViewText(R.id.widget_body, text)
                         
@@ -65,6 +70,7 @@ class TasksWidget : AppWidgetProvider() {
                     errorText = e.localizedMessage ?: "Unknown Error"
                 }
 
+                // Если ошибка — показываем на виджете
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
                 views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#B71C1C"))
                 views.setTextViewText(R.id.widget_body, "Ошибка: $errorText\nТапни для повтора.")
