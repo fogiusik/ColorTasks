@@ -11,31 +11,18 @@
         android:id="@+id/widget_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Расписание и дела"
+        android:text="Расписание"
         android:textColor="#FFFFFF"
         android:textSize="14sp"
         android:textStyle="bold" />
 
+    <!-- Сюда будем пихать ВСЁ: и пары, и задачи -->
     <TextView
-        android:id="@+id/widget_schedule"
+        android:id="@+id/widget_body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="#FFFFFF"
-        android:textSize="12sp"
+        android:textSize="13sp"
         android:layout_marginTop="4dp"/>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#80FFFFFF"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="4dp"/>
-
-    <TextView
-        android:id="@+id/widget_tasks"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp"/>
 
 </LinearLayout>
