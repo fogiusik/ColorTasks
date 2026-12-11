@@ -43,7 +43,7 @@ class TasksWidget : AppWidgetProvider() {
                         val colorHex = json.optString("color", "#FF5722")
                         val color = try { Color.parseColor(colorHex) } catch (e: Exception) { Color.parseColor("#FF5722") }
 
-                        // 1. Парсим расписание на сегодня
+                        // 1. Расписание
                         val calendar = Calendar.getInstance()
                         val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
                         val todayRu = when (dayOfWeek) {
@@ -68,18 +68,21 @@ class TasksWidget : AppWidgetProvider() {
                             }
                         }
                         
-                        val scheduleText = if (scheduleList.isEmpty()) "Сегодня пар нет" else scheduleList.joinToString("\n")
-
-                        // 2. Парсим задачи
+                        // 2. Задачи
                         val tasksArr = json.optJSONArray("tasks")
                         val tasksList = if (tasksArr != null) (0 until tasksArr.length()).map { tasksArr.getString(it) } else emptyList()
-                        val tasksText = if (tasksList.isEmpty()) "Задач нет" else tasksList.joinToString("\n", prefix = "• ")
 
-                        // 3. Обновляем виджет
+                        // 3. Склеиваем всё в один текст
+                        val sb = StringBuilder()
+                        sb.append("📅 $todayRu:\n")
+                        if (scheduleList.isEmpty()) sb.append("Пар нет\n") else sb.append(scheduleList.joinToString("\n")).append("\n")
+                        
+                        sb.append("\n📝 Задачи:\n")
+                        if (tasksList.isEmpty()) sb.append("Задач нет") else sb.append(tasksList.joinToString("\n", prefix = "• "))
+
                         val views = RemoteViews(context.packageName, R.layout.widget_layout)
                         views.setInt(R.id.widget_root, "setBackgroundColor", color)
-                        views.setTextViewText(R.id.widget_schedule, "📅 $todayRu:\n$scheduleText")
-                        views.setTextViewText(R.id.widget_tasks, "📝 Задачи:\n$tasksText")
+                        views.setTextViewText(R.id.widget_body, sb.toString())
                         
                         val intent = Intent(context, WidgetConfigActivity::class.java).apply {
                             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -96,11 +99,9 @@ class TasksWidget : AppWidgetProvider() {
                     errorText = e.localizedMessage ?: "Unknown Error"
                 }
 
-                // Если ошибка
                 val views = RemoteViews(context.packageName, R.layout.widget_layout)
                 views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#B71C1C"))
-                views.setTextViewText(R.id.widget_schedule, "Ошибка: $errorText")
-                views.setTextViewText(R.id.widget_tasks, "Тапни для повтора.")
+                views.setTextViewText(R.id.widget_body, "Ошибка: $errorText\nТапни для повтора.")
                 
                 val intent = Intent(context, WidgetConfigActivity::class.java).apply {
                     putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
